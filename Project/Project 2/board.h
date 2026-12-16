@@ -3,6 +3,8 @@
 
 #include <iostream>
 #include "Ship.h"
+#include "Coordinate.h"
+#include "History.h"
 using namespace std;
 
 class Board {
@@ -13,6 +15,7 @@ private:
     char grid[SIZE][SIZE];
     int shipMap[SIZE][SIZE];
     Ship ships[NUM_SHIPS];
+    History<Coordinate> attacks;
 
     int hits;
     int misses;

@@ -1,4 +1,5 @@
 #include "ComputerPlayer.h"
+#include "Coordinate.h"
 #include <cstdlib>
 
 ComputerPlayer::ComputerPlayer() : Player("Computer") {
@@ -45,20 +46,20 @@ void ComputerPlayer::takeTurn(Board &enemy) {
 }
 
 void ComputerPlayer::randomAttack(Board &enemy) {
-    int r, c;
     int size = enemy.getSize();
+    Coordinate pos;
 
     do {
-        r = rand() % size;
-        c = rand() % size;
-    } while (enemy.alreadyAttacked(r, c));
+        pos.setRow(rand() % size);
+        pos.setCol(rand() % size);
+    } while (enemy.alreadyAttacked(pos.getRow(),
+                                  pos.getCol()));
 
-    cout << "Computer attacks "
-         << char('A' + r) << c + 1 << endl;
+    cout << "Computer attacks " << pos << endl;
 
-    lastHit = enemy.attack(r, c);
-    lastRow = r;
-    lastCol = c;
+    lastHit = enemy.attack(pos.getRow(), pos.getCol());
+    lastRow = pos.getRow();
+    lastCol = pos.getCol();
 }
 
 void ComputerPlayer::targetAttack(Board &enemy) {
@@ -70,14 +71,16 @@ void ComputerPlayer::targetAttack(Board &enemy) {
     for (int i = 0; i < 4; i++) {
         int dir = (start + i) % 4;
 
-        int r = lastRow + rows[dir];
-        int c = lastCol + cols[dir];
+        Coordinate pos(lastRow + rows[dir],
+                       lastCol + cols[dir]);
+
+        int r = pos.getRow();
+        int c = pos.getCol();
 
         if (enemy.inBounds(r, c) &&
             !enemy.alreadyAttacked(r, c)) {
 
-            cout << "Computer attacks "
-                 << char('A' + r) << c + 1 << endl;
+            cout << "Computer attacks " << pos << endl;
 
             if (enemy.attack(r, c)) {
                 lastHit = true;

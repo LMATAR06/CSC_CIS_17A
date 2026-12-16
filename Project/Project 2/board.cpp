@@ -12,6 +12,7 @@ Board::~Board() {
 void Board::reset() {
     hits = 0;
     misses = 0;
+    attacks.clear();
 
     for (int i = 0; i < SIZE; i++) {
         for (int j = 0; j < SIZE; j++) {
@@ -138,8 +139,7 @@ bool Board::alreadyAttacked(int r, int c) const {
     if (!inBounds(r, c))
         return false;
 
-    return grid[r][c] == 'X' ||
-           grid[r][c] == 'O';
+    return attacks.contains(Coordinate(r, c));
 }
 
 bool Board::attack(int r, int c) {
@@ -148,6 +148,8 @@ bool Board::attack(int r, int c) {
 
     if (alreadyAttacked(r, c))
         return false;
+
+    attacks.add(Coordinate(r, c));
 
     int id = shipMap[r][c];
 
