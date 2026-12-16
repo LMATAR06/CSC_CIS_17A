@@ -13,7 +13,7 @@ public:
     ~HumanPlayer();
 
     void placeShips() override;
-    void takeTurn(Board &) override;
+    bool takeTurn(Board &) override;
 };
 
 #endif

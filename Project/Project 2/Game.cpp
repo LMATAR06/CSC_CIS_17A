@@ -1,6 +1,17 @@
 #include "Game.h"
 #include <limits>
 
+void nextPlayer(string name) {
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    for (int i = 0; i < 50; i++)
+        cout << endl;
+
+    cout << "Pass the computer to " << name << "." << endl;
+    cout << "Press Enter when ready.";
+    cin.get();
+}
+
 Game::Game() {
     p1 = nullptr;
     p2 = nullptr;
@@ -20,6 +31,9 @@ void Game::run() {
         menu();
 
         if (!(cin >> choice)) {
+            if (cin.eof())
+                return;
+
             cin.clear();
             cin.ignore(numeric_limits<streamsize>::max(), '\n');
             choice = 0;
@@ -30,7 +44,10 @@ void Game::run() {
                 mode = 1;
                 setup();
                 play();
-                results();
+
+                if (finished)
+                    results();
+
                 cleanup();
                 break;
 
@@ -38,7 +55,10 @@ void Game::run() {
                 mode = 2;
                 setup();
                 play();
-                results();
+
+                if (finished)
+                    results();
+
                 cleanup();
                 break;
 
@@ -106,41 +126,50 @@ void Game::setup() {
         p2 = new HumanPlayer(name);
     }
 
+    if (mode == 2)
+        nextPlayer(p1->getName());
+
     cout << "\n" << p1->getName()
          << ", place your ships." << endl;
 
     p1->placeShips();
 
     if (mode == 2) {
-        for (int i = 0; i < 40; i++)
-            cout << endl;
+        nextPlayer(p2->getName());
 
         cout << p2->getName()
              << ", place your ships." << endl;
     }
 
     p2->placeShips();
-
-    if (mode == 2) {
-        for (int i = 0; i < 40; i++)
-            cout << endl;
-    }
 }
 
 void Game::play() {
     while (!finished) {
         turns++;
 
+        if (mode == 2)
+            nextPlayer(p1->getName());
+
         cout << "\nRound " << turns << endl;
 
-        p1->takeTurn(p2->getBoard());
+        if (!p1->takeTurn(p2->getBoard())) {
+            cout << "\nGame ended. Returning to menu." << endl;
+            return;
+        }
 
         if (p2->getBoard().allSunk()) {
             finished = true;
             break;
         }
 
-        p2->takeTurn(p1->getBoard());
+        if (mode == 2)
+            nextPlayer(p2->getName());
+
+        if (!p2->takeTurn(p1->getBoard())) {
+            cout << "\nGame ended. Returning to menu." << endl;
+            return;
+        }
 
         if (p1->getBoard().allSunk()) {
             finished = true;
@@ -195,6 +224,7 @@ void Game::rules() {
     cout << "Ships are placed on a 10x10 board." << endl;
     cout << "Players take turns attacking positions." << endl;
     cout << "Sink all enemy ships to win." << endl;
+    cout << "Enter Q during your turn to quit." << endl;
 
     cout << "\nBoard Symbols:" << endl;
     cout << "~ = Water" << endl;

@@ -33,16 +33,18 @@ void ComputerPlayer::placeShips() {
     lastHit = false;
 }
 
-void ComputerPlayer::takeTurn(Board &enemy) {
+bool ComputerPlayer::takeTurn(Board &enemy) {
     cout << "\n" << getName() << "'s turn" << endl;
 
     if (enemy.allSunk())
-        return;
+        return true;
 
     if (difficulty == 2 && lastHit)
         targetAttack(enemy);
     else
         randomAttack(enemy);
+
+    return true;
 }
 
 void ComputerPlayer::randomAttack(Board &enemy) {

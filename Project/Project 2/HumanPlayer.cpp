@@ -91,28 +91,42 @@ void HumanPlayer::manualPlace() {
     board.display(false);
 }
 
-void HumanPlayer::takeTurn(Board &enemy) {
+bool HumanPlayer::takeTurn(Board &enemy) {
     char row;
     int col;
     bool valid = false;
 
+    cout << "\n" << getName() << "'s turn" << endl;
+
+    cout << "\nYour Board" << endl;
+    board.display(false);
+
+    cout << "\nEnemy Board" << endl;
     enemy.display(true);
 
     while (!valid) {
-        cout << "\n" << getName() << "'s turn" << endl;
+        cout << "\nEnter row (A-J) or Q to quit: ";
 
-        cout << "Enter row (A-J): ";
-        cin >> row;
+        if (!(cin >> row))
+            return false;
+
+        row = toupper(row);
+
+        if (row == 'Q')
+            return false;
 
         cout << "Enter column (1-10): ";
         if (!(cin >> col)) {
+            if (cin.eof())
+                return false;
+
             cin.clear();
             cin.ignore(numeric_limits<streamsize>::max(), '\n');
             cout << "Invalid column." << endl;
             continue;
         }
 
-        int r = toupper(row) - 'A';
+        int r = row - 'A';
         int c = col - 1;
 
         if (!enemy.inBounds(r, c)) {
@@ -126,4 +140,6 @@ void HumanPlayer::takeTurn(Board &enemy) {
             valid = true;
         }
     }
+
+    return true;
 }

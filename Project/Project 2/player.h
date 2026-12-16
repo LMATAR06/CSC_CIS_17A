@@ -32,7 +32,7 @@ public:
     void resetBoard();
 
     virtual void placeShips() = 0;
-    virtual void takeTurn(Board &) = 0;
+    virtual bool takeTurn(Board &) = 0;
 };
 
 #endif

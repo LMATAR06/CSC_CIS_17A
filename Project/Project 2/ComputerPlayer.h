@@ -22,7 +22,7 @@ public:
     int getDifficulty() const { return difficulty; }
 
     void placeShips() override;
-    void takeTurn(Board &) override;
+    bool takeTurn(Board &) override;
 };
 
 #endif
