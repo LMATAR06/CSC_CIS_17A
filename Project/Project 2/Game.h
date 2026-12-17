@@ -3,11 +3,15 @@
 
 #include "HumanPlayer.h"
 #include "ComputerPlayer.h"
+#include "Stats.h"
 
 class Game {
 private:
     Player *p1;
     Player *p2;
+
+    Stats &stats1;
+    Stats &stats2;
 
     int mode;
     int turns;
@@ -20,8 +24,12 @@ private:
     void rules();
     void cleanup();
 
+    void saveStats();
+    void viewStats();
+    bool validName(string) const;
+
 public:
-    Game();
+    Game(Stats &, Stats &);
     ~Game();
 
     void run();

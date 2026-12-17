@@ -1,5 +1,7 @@
 #include "Game.h"
 #include <limits>
+#include <stdexcept>
+#include <cctype>
 
 void nextPlayer(string name) {
     cin.ignore(numeric_limits<streamsize>::max(), '\n');
@@ -12,7 +14,7 @@ void nextPlayer(string name) {
     cin.get();
 }
 
-Game::Game() {
+Game::Game(Stats &s1, Stats &s2) : stats1(s1), stats2(s2) {
     p1 = nullptr;
     p2 = nullptr;
     mode = 0;
@@ -39,39 +41,49 @@ void Game::run() {
             choice = 0;
         }
 
-        switch (choice) {
-            case 1:
-                mode = 1;
-                setup();
-                play();
+        try {
+            switch (choice) {
+                case 1:
+                    mode = 1;
+                    setup();
+                    play();
 
-                if (finished)
-                    results();
+                    if (finished)
+                        results();
 
-                cleanup();
-                break;
+                    cleanup();
+                    break;
 
-            case 2:
-                mode = 2;
-                setup();
-                play();
+                case 2:
+                    mode = 2;
+                    setup();
+                    play();
 
-                if (finished)
-                    results();
+                    if (finished)
+                        results();
 
-                cleanup();
-                break;
+                    cleanup();
+                    break;
 
-            case 3:
-                rules();
-                break;
+                case 3:
+                    rules();
+                    break;
 
-            case 4:
-                cout << "Thanks for playing!" << endl;
-                break;
+                case 4:
+                    cout << "Thanks for playing!" << endl;
+                    break;
 
-            default:
-                cout << "Invalid choice." << endl;
+                case 5:
+                    viewStats();
+                    break;
+
+                default:
+                    cout << "Invalid choice." << endl;
+            }
+        }
+        catch (const exception &e) {
+            cout << "\nError: " << e.what() << endl;
+            cleanup();
         }
 
     } while (choice != 4);
@@ -85,7 +97,21 @@ void Game::menu() {
     cout << "2. Two Players" << endl;
     cout << "3. Rules" << endl;
     cout << "4. Exit" << endl;
+    cout << "5. View Statistics" << endl;
     cout << "Enter choice: ";
+}
+
+bool Game::validName(string name) const {
+    if (name.empty() || name.length() > 20)
+        return false;
+
+    for (int i = 0; i < name.length(); i++) {
+        if (!isalnum(static_cast<unsigned char>(name[i])) &&
+            name[i] != '_')
+            return false;
+    }
+
+    return true;
 }
 
 void Game::setup() {
@@ -96,9 +122,24 @@ void Game::setup() {
     finished = false;
 
     cout << "Enter player 1 name: ";
-    cin >> name;
+    if (!(cin >> name))
+        throw runtime_error("Unable to read player name.");
+
+    if (!validName(name))
+        throw invalid_argument("Invalid player name.");
+
+    string check = name;
+
+    for (int i = 0; i < check.length(); i++)
+        check[i] = tolower(check[i]);
+
+    if (check == "computer")
+        throw invalid_argument("Computer is a reserved name.");
 
     p1 = new HumanPlayer(name);
+
+    stats1 = Stats(name);
+    stats1.load();
 
     if (mode == 1) {
         do {
@@ -107,6 +148,9 @@ void Game::setup() {
             cout << "Select difficulty: ";
 
             if (!(cin >> diff)) {
+                if (cin.eof())
+                    throw runtime_error("Input ended.");
+
                 cin.clear();
                 cin.ignore(numeric_limits<streamsize>::max(), '\n');
                 diff = 0;
@@ -121,10 +165,32 @@ void Game::setup() {
     }
     else {
         cout << "Enter player 2 name: ";
-        cin >> name;
+        if (!(cin >> name))
+            throw runtime_error("Unable to read player name.");
+
+        if (!validName(name))
+            throw invalid_argument("Invalid player name.");
+
+        string n1 = p1->getName();
+        string n2 = name;
+
+        for (int i = 0; i < n1.length(); i++)
+            n1[i] = tolower(n1[i]);
+
+        for (int i = 0; i < n2.length(); i++)
+            n2[i] = tolower(n2[i]);
+
+        if (n1 == n2)
+            throw invalid_argument("Players must have different names.");
+
+        if (n2 == "computer")
+            throw invalid_argument("Computer is a reserved name.");
 
         p2 = new HumanPlayer(name);
     }
+
+    stats2 = Stats(p2->getName());
+    stats2.load();
 
     if (mode == 2)
         nextPlayer(p1->getName());
@@ -216,6 +282,53 @@ void Game::results() {
     cout << "Misses: " << p1->getBoard().getMisses() << endl;
     cout << "Accuracy: "
          << p1->getBoard().getAccuracy() << "%" << endl;
+
+    saveStats();
+}
+
+void Game::saveStats() {
+    bool won = p2->getBoard().allSunk();
+
+    stats1.addGame(won,
+                   p2->getBoard().getHits(),
+                   p2->getBoard().getMisses());
+
+    stats2.addGame(!won,
+                   p1->getBoard().getHits(),
+                   p1->getBoard().getMisses());
+
+    stats1.save();
+    stats2.save();
+
+    cout << "\nStatistics saved." << endl;
+
+    cout << "\nCareer Statistics" << endl;
+
+    stats1.display();
+    stats2.display();
+}
+
+void Game::viewStats() {
+    string name;
+
+    cout << "\nEnter player name: ";
+    if (!(cin >> name))
+        throw runtime_error("Unable to read player name.");
+
+    if (!validName(name))
+        throw invalid_argument("Invalid player name.");
+
+    Stats s(name);
+
+    s.load();
+
+    if (s.getGames() == 0) {
+        cout << "No completed games found for "
+             << name << "." << endl;
+        return;
+    }
+
+    s.display();
 }
 
 void Game::rules() {
@@ -225,6 +338,7 @@ void Game::rules() {
     cout << "Players take turns attacking positions." << endl;
     cout << "Sink all enemy ships to win." << endl;
     cout << "Enter Q during your turn to quit." << endl;
+    cout << "Only completed games count toward statistics." << endl;
 
     cout << "\nBoard Symbols:" << endl;
     cout << "~ = Water" << endl;

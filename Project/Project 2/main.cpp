@@ -1,13 +1,17 @@
-#include <iostream>
+#include "Game.h"
+#include "Stats.h"
 #include <cstdlib>
 #include <ctime>
-#include "Game.h"
+
 using namespace std;
 
 int main() {
     srand(time(0));
 
-    Game game;
+    Stats s1;
+    Stats s2;
+
+    Game game(s1, s2);
     game.run();
 
     return 0;
