@@ -2,6 +2,7 @@
 #define HISTORY_H
 
 #include <vector>
+#include <stdexcept>
 using namespace std;
 
 template <class T>
@@ -19,12 +20,22 @@ public:
             if (items[i] == item)
                 return true;
         }
-
         return false;
+    }
+
+    T getItem(int index) const {
+        if (index < 0 || index >= getSize())
+            throw out_of_range("Invalid history index.");
+
+        return items[index];
     }
 
     int getSize() const {
         return items.size();
+    }
+
+    bool isEmpty() const {
+        return items.empty();
     }
 
     void clear() {

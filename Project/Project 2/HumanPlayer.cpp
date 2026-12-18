@@ -1,6 +1,7 @@
 #include "HumanPlayer.h"
 #include <cctype>
 #include <limits>
+#include <stdexcept>
 
 HumanPlayer::HumanPlayer() : Player() {
 }
@@ -20,6 +21,9 @@ void HumanPlayer::placeShips() {
         cout << "Enter choice: ";
 
         if (!(cin >> choice)) {
+            if (cin.eof())
+                throw runtime_error("Ship placement cancelled.");
+
             cin.clear();
             cin.ignore(numeric_limits<streamsize>::max(), '\n');
             choice = 0;
@@ -57,22 +61,39 @@ void HumanPlayer::manualPlace() {
 
             cout << "\nPlacing " << names[i];
             cout << " (" << sizes[i] << " spaces)" << endl;
+            cout << "Ships placed: " << i << "/5" << endl;
 
             cout << "Enter row (A-J): ";
-            cin >> row;
+            if (!(cin >> row))
+                throw runtime_error("Ship placement cancelled.");
+
+            row = toupper(row);
+
+            if (row < 'A' || row > 'J') {
+                cout << "Invalid row." << endl;
+                continue;
+            }
 
             cout << "Enter column (1-10): ";
             if (!(cin >> col)) {
+                if (cin.eof())
+                    throw runtime_error("Ship placement cancelled.");
+
                 cin.clear();
                 cin.ignore(numeric_limits<streamsize>::max(), '\n');
                 cout << "Invalid column." << endl;
                 continue;
             }
 
-            cout << "Horizontal or vertical (H/V): ";
-            cin >> dir;
+            if (col < 1 || col > 10) {
+                cout << "Invalid column." << endl;
+                continue;
+            }
 
-            row = toupper(row);
+            cout << "Horizontal or vertical (H/V): ";
+            if (!(cin >> dir))
+                throw runtime_error("Ship placement cancelled.");
+
             dir = toupper(dir);
 
             if (dir != 'H' && dir != 'V') {
@@ -85,10 +106,13 @@ void HumanPlayer::manualPlace() {
 
             if (!placed)
                 cout << "Invalid placement. Try again." << endl;
+            else
+                cout << names[i] << " successfully placed." << endl;
         }
     }
 
     board.display(false);
+    cout << "\nAll ships successfully placed." << endl;
 }
 
 bool HumanPlayer::takeTurn(Board &enemy) {
@@ -100,12 +124,26 @@ bool HumanPlayer::takeTurn(Board &enemy) {
 
     cout << "\nYour Board" << endl;
     board.display(false);
+    board.showShips();
 
     cout << "\nEnemy Board" << endl;
     enemy.display(true);
 
+    cout << "\nYour Battle Statistics" << endl;
+    enemy.showSummary();
+
+    cout << "\nYour ships remaining: "
+         << board.getShipsRemaining() << "/5" << endl;
+
+    cout << "Your remaining ship health: "
+         << board.getRemainingHealth() << "/17" << endl;
+
     while (!valid) {
-        cout << "\nEnter row (A-J) or Q to quit: ";
+        cout << "\nEnter row (A-J) to attack." << endl;
+        cout << "Enter L to view attack history." << endl;
+        cout << "Enter S to view battle summary." << endl;
+        cout << "Enter Q to quit." << endl;
+        cout << "Choice: ";
 
         if (!(cin >> row))
             return false;
@@ -114,6 +152,21 @@ bool HumanPlayer::takeTurn(Board &enemy) {
 
         if (row == 'Q')
             return false;
+
+        if (row == 'L') {
+            enemy.showHistory();
+            continue;
+        }
+
+        if (row == 'S') {
+            enemy.showSummary();
+            continue;
+        }
+
+        if (row < 'A' || row > 'J') {
+            cout << "Invalid row." << endl;
+            continue;
+        }
 
         cout << "Enter column (1-10): ";
         if (!(cin >> col)) {

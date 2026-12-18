@@ -12,7 +12,6 @@ Board::~Board() {
 void Board::reset() {
     hits = 0;
     misses = 0;
-    attacks.clear();
 
     for (int i = 0; i < SIZE; i++) {
         for (int j = 0; j < SIZE; j++) {
@@ -207,4 +206,82 @@ void Board::showShips() const {
 
         cout << endl;
     }
+}
+
+int Board::getTotalShots() const {
+    return hits + misses;
+}
+
+int Board::getShipsRemaining() const {
+    int count = 0;
+
+    for (int i = 0; i < NUM_SHIPS; i++) {
+        if (!ships[i].isSunk())
+            count++;
+    }
+    return count;
+}
+
+int Board::getShipsSunk() const {
+    return NUM_SHIPS - getShipsRemaining();
+}
+
+int Board::getRemainingHealth() const {
+    int health = 0;
+
+    for (int i = 0; i < SIZE; i++) {
+        for (int j = 0; j < SIZE; j++) {
+            if (grid[i][j] == 'S')
+                health++;
+        }
+    }
+    return health;
+}
+
+void Board::showHistory() const {
+    cout << "\nAttack History" << endl;
+
+    if (attacks.isEmpty()) {
+        cout << "No attacks recorded." << endl;
+        return;
+    }
+
+    cout << left << setw(8) << "Shot"
+         << setw(12) << "Coordinate"
+         << "Result" << endl;
+
+    for (int i = 0; i < attacks.getSize(); i++) {
+        Coordinate pos = attacks.getItem(i);
+        int r = pos.getRow();
+        int c = pos.getCol();
+
+        cout << setw(8) << i + 1;
+        cout << pos << "\t    ";
+
+        if (grid[r][c] == 'X')
+            cout << "Hit";
+        else
+            cout << "Miss";
+
+        cout << endl;
+    }
+
+    cout << right;
+    cout << "Total shots: " << getTotalShots() << endl;
+}
+
+void Board::showSummary() const {
+    cout << "\nBattle Summary" << endl;
+    cout << "Total shots: " << getTotalShots() << endl;
+    cout << "Hits: " << hits << endl;
+    cout << "Misses: " << misses << endl;
+
+    cout << fixed << setprecision(2);
+    cout << "Accuracy: " << getAccuracy() << "%" << endl;
+    cout << defaultfloat << setprecision(6);
+
+    cout << "Ships sunk: " << getShipsSunk() << endl;
+    cout << "Ships remaining: " << getShipsRemaining() << endl;
+    cout << "Remaining ship health: "
+         << getRemainingHealth() << "/17" << endl;
 }

@@ -41,8 +41,15 @@ public:
     int getMisses() const { return misses; }
     int getSize() const { return SIZE; }
 
+    int getTotalShots() const;
+    int getShipsRemaining() const;
+    int getShipsSunk() const;
+    int getRemainingHealth() const;
+
     float getAccuracy() const;
     void showShips() const;
+    void showHistory() const;
+    void showSummary() const;
 };
 
 #endif

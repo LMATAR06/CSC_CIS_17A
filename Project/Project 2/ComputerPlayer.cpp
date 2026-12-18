@@ -4,19 +4,24 @@
 
 ComputerPlayer::ComputerPlayer() : Player("Computer") {
     difficulty = 1;
-    lastRow = -1;
-    lastCol = -1;
-    lastHit = false;
+    resetTarget();
 }
 
 ComputerPlayer::ComputerPlayer(string n, int d) : Player(n) {
     setDifficulty(d);
-    lastRow = -1;
-    lastCol = -1;
-    lastHit = false;
+    resetTarget();
 }
 
 ComputerPlayer::~ComputerPlayer() {
+}
+
+void ComputerPlayer::resetTarget() {
+    firstRow = -1;
+    firstCol = -1;
+    lastRow = -1;
+    lastCol = -1;
+    direction = 0;
+    lastHit = false;
 }
 
 void ComputerPlayer::setDifficulty(int d) {
@@ -28,9 +33,7 @@ void ComputerPlayer::setDifficulty(int d) {
 
 void ComputerPlayer::placeShips() {
     board.randomPlace();
-    lastRow = -1;
-    lastCol = -1;
-    lastHit = false;
+    resetTarget();
 }
 
 bool ComputerPlayer::takeTurn(Board &enemy) {
@@ -47,53 +50,124 @@ bool ComputerPlayer::takeTurn(Board &enemy) {
     return true;
 }
 
-void ComputerPlayer::randomAttack(Board &enemy) {
-    int size = enemy.getSize();
-    Coordinate pos;
+bool ComputerPlayer::canAttack(Board &enemy, int r,
+                               int c) const {
+    if (!enemy.inBounds(r, c))
+        return false;
 
-    do {
-        pos.setRow(rand() % size);
-        pos.setCol(rand() % size);
-    } while (enemy.alreadyAttacked(pos.getRow(),
-                                  pos.getCol()));
+    if (enemy.alreadyAttacked(r, c))
+        return false;
+
+    return true;
+}
+
+bool ComputerPlayer::fire(Board &enemy, int r, int c) {
+    Coordinate pos(r, c);
 
     cout << "Computer attacks " << pos << endl;
 
-    lastHit = enemy.attack(pos.getRow(), pos.getCol());
-    lastRow = pos.getRow();
-    lastCol = pos.getCol();
+    return enemy.attack(r, c);
+}
+
+void ComputerPlayer::randomAttack(Board &enemy) {
+    int size = enemy.getSize();
+    int r, c;
+
+    resetTarget();
+
+    do {
+        r = rand() % size;
+        c = rand() % size;
+    } while (!canAttack(enemy, r, c));
+
+    if (fire(enemy, r, c)) {
+        firstRow = r;
+        firstCol = c;
+        lastRow = r;
+        lastCol = c;
+        lastHit = true;
+    }
 }
 
 void ComputerPlayer::targetAttack(Board &enemy) {
+    if (direction == 0)
+        searchAdjacent(enemy);
+    else
+        searchLine(enemy);
+}
+
+void ComputerPlayer::searchAdjacent(Board &enemy) {
     int rows[4] = {-1, 1, 0, 0};
     int cols[4] = {0, 0, -1, 1};
-
     int start = rand() % 4;
 
     for (int i = 0; i < 4; i++) {
         int dir = (start + i) % 4;
 
-        Coordinate pos(lastRow + rows[dir],
-                       lastCol + cols[dir]);
+        int r = firstRow + rows[dir];
+        int c = firstCol + cols[dir];
 
-        int r = pos.getRow();
-        int c = pos.getCol();
+        if (!canAttack(enemy, r, c))
+            continue;
 
-        if (enemy.inBounds(r, c) &&
-            !enemy.alreadyAttacked(r, c)) {
+        if (fire(enemy, r, c)) {
+            lastRow = r;
+            lastCol = c;
 
-            cout << "Computer attacks " << pos << endl;
-
-            if (enemy.attack(r, c)) {
-                lastHit = true;
-                lastRow = r;
-                lastCol = c;
-            }
-
-            return;
+            if (r == firstRow)
+                direction = 1;
+            else
+                direction = 2;
         }
+
+        return;
     }
 
-    lastHit = false;
+    resetTarget();
     randomAttack(enemy);
+}
+
+void ComputerPlayer::searchLine(Board &enemy) {
+    int dr = 0;
+    int dc = 0;
+
+    if (direction == 1) {
+        if (lastCol > firstCol)
+            dc = 1;
+        else
+            dc = -1;
+    }
+    else {
+        if (lastRow > firstRow)
+            dr = 1;
+        else
+            dr = -1;
+    }
+
+    int r = lastRow + dr;
+    int c = lastCol + dc;
+
+    if (canAttack(enemy, r, c)) {
+        if (fire(enemy, r, c)) {
+            lastRow = r;
+            lastCol = c;
+        }
+
+        return;
+    }
+
+    r = firstRow - dr;
+    c = firstCol - dc;
+
+    if (canAttack(enemy, r, c)) {
+        if (fire(enemy, r, c)) {
+            firstRow = r;
+            firstCol = c;
+        }
+
+        return;
+    }
+
+    direction = 0;
+    searchAdjacent(enemy);
 }
